@@ -15,14 +15,17 @@ from desloppify.languages._framework.generic_parts.parsers import (
     ToolParserError,
     parse_ktlint,
 )
-from desloppify.languages._framework.generic_parts.tool_runner import run_tool_result
+from desloppify.languages._framework.generic_parts.tool_runner import (
+    resolve_executable,
+    run_tool_result,
+)
 
 KTLINT_COMMAND = "ktlint --reporter=json --log-level=none"
 
 
 def _format_source(filepath: Path, source: str, root: Path) -> tuple[str, bool] | None:
     """Use stdin so file names are never interpreted as formatting globs."""
-    common = ["ktlint", "--stdin", "--stdin-path", str(filepath), "--log-level=none"]
+    common = [resolve_executable("ktlint"), "--stdin", "--stdin-path", str(filepath), "--log-level=none"]
     options = {
         "cwd": str(root), "capture_output": True, "text": True,
         "encoding": "utf-8", "timeout": 120,

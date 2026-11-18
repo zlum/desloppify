@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import shlex
+import shutil
 import subprocess  # nosec B404
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -40,6 +41,17 @@ def _shell_argv(cmd: str) -> list[str]:
     return ["/bin/sh", "-c", cmd]
 
 
+def resolve_executable(name: str) -> str:
+    """Return the full path of ``name`` on Windows, where ``.cmd``/``.bat``
+    shims (ktlint, npm tools) are not found by a bare ``shell=False`` launch.
+
+    Other platforms and unknown names are returned unchanged.
+    """
+    if os.name != "nt":
+        return name
+    return shutil.which(name) or name
+
+
 def resolve_command_argv(cmd: str) -> list[str]:
     """Return argv for subprocess.run without relying on shell=True."""
     if _SHELL_META_CHARS.search(cmd):
@@ -50,6 +62,8 @@ def resolve_command_argv(cmd: str) -> list[str]:
         return _shell_argv(cmd)
     if os.name == "nt":
         argv = [arg[1:-1] if len(arg) >= 2 and arg[0] == arg[-1] and arg[0] in "\"'" else arg for arg in argv]
+        if argv:
+            argv[0] = resolve_executable(argv[0])
     return argv if argv else _shell_argv(cmd)
 
 
@@ -198,5 +212,6 @@ __all__ = [
     "SubprocessRun",
     "ToolRunResult",
     "resolve_command_argv",
+    "resolve_executable",
     "run_tool_result",
 ]

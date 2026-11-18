@@ -245,3 +245,19 @@ def test_uncorrectable_violations_are_not_auto_resolved(kotlin_project):
     assert "removed" not in result.entries[0]
     assert "remaining violations" in result.entries[0]["summary"]
     assert source.read_text() == 'fun BAD_NAME() {\n    println("hello")\n}\n'
+
+
+def test_windows_command_shim_is_resolved(monkeypatch):
+    from desloppify.languages._framework.generic_parts import tool_runner
+
+    monkeypatch.setattr(tool_runner.os, "name", "nt")
+    monkeypatch.setattr(
+        tool_runner.shutil, "which",
+        lambda name: r"C:\tools\ktlint.cmd" if name == "ktlint" else None,
+    )
+    assert tool_runner.resolve_command_argv("ktlint --version") == [
+        r"C:\tools\ktlint.cmd", "--version",
+    ]
+    assert tool_runner.resolve_command_argv("missing-tool -x") == ["missing-tool", "-x"]
+    monkeypatch.setattr(tool_runner.os, "name", "posix")
+    assert tool_runner.resolve_executable("ktlint") == "ktlint"
